@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RRAP — Rhodie Reserve Auction Purchaser</title>
+<meta name="description" content="RRAP purchases the reserve price on consigned lots and settles in 72 hours. Offers calibrated on the auction theory of Robert Wilson and Paul Milgrom.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   RRAP — Rhodie Reserve Auction Purchaser
+   Design language: quiet, editorial, generous whitespace.
+   ============================================================ */
+
+:root{
+  --paper:#FBFAF7;
+  --paper-2:#F4F2ED;
+  --paper-3:#EDEAE2;
+  --ink:#14130F;
+  --ink-2:#3D3A33;
+  --muted:#8A857A;
+  --line:#E2DED4;
+  --line-2:#D2CCBE;
+  --accent:#9A7B3F;
+  --accent-deep:#6E5629;
+  --accent-wash:#F6F1E6;
+  --pos:#4A6B4F;
+  --neg:#8C4A3F;
+  --serif:'Cormorant Garamond', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --sans:'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+  --pad: clamp(20px, 5vw, 96px);
+  --maxw: 1320px;
+}
+
+*{box-sizing:border-box;}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--sans); font-weight:300; font-size:16px; line-height:1.65;
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+}
+h1,h2,h3,h4{font-family:var(--serif); font-weight:300; letter-spacing:-.01em; margin:0;}
+a{color:inherit;}
+button,input,select,textarea{font-family:inherit; font-size:inherit; color:inherit;}
+::selection{background:var(--accent-wash);}
+
+.wrap{max-width:var(--maxw); margin:0 auto; padding-left:var(--pad); padding-right:var(--pad);}
+.eyebrow{
+  font-size:10.5px; letter-spacing:.22em; text-transform:uppercase;
+  color:var(--muted); font-weight:400;
+}
+.rule{height:1px; background:var(--line); border:0; margin:0;}
+.mono{font-variant-numeric:tabular-nums; font-feature-settings:"tnum";}
+
+/* ---------- Nav ---------- */
+header.nav{
+  position:sticky; top:0; z-index:60; background:rgba(251,250,247,.88);
+  backdrop-filter:saturate(160%) blur(14px); -webkit-backdrop-filter:saturate(160%) blur(14px);
+  border-bottom:1px solid var(--line);
+}
+.nav-in{display:flex; align-items:center; justify-content:space-between; height:66px;}
+.brand{display:flex; align-items:center; gap:11px; text-decoration:none;}
+.brand svg{width:30px; height:21px; color:var(--accent); display:block;}
+.brand-txt{font-family:var(--serif); font-size:21px; letter-spacing:.16em;}
+.brand-sub{font-size:9.5px; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); margin-top:-3px;}
+nav.links{display:flex; gap:30px;}
+nav.links a{
+  text-decoration:none; font-size:12.5px; letter-spacing:.055em; color:var(--ink-2);
+  padding-bottom:2px; border-bottom:1px solid transparent; transition:border-color .25s, color .25s;
+}
+nav.links a:hover{border-color:var(--accent); color:var(--ink);}
+@media(max-width:900px){ nav.links{display:none;} }
+
+/* ---------- Hero ---------- */
+.hero{padding:clamp(56px,11vh,130px) 0 clamp(48px,8vh,96px); position:relative; overflow:hidden;}
+.hero-grid{display:grid; grid-template-columns:1.15fr .85fr; gap:clamp(28px,6vw,90px); align-items:end;}
+@media(max-width:900px){ .hero-grid{grid-template-columns:1fr; gap:36px;} }
+.hero h1{
+  font-size:clamp(52px,10.5vw,148px); line-height:.88; letter-spacing:-.035em; margin:20px 0 0;
+}
+.hero h1 em{font-style:italic; color:var(--accent);}
+.hero-lede{font-family:var(--serif); font-size:clamp(20px,2.3vw,30px); line-height:1.36; color:var(--ink-2); max-width:34ch;}
+.hero-meta{display:flex; flex-wrap:wrap; gap:26px 44px; margin-top:38px; padding-top:24px; border-top:1px solid var(--line);}
+.hero-meta div{min-width:120px;}
+.hero-meta .k{font-family:var(--serif); font-size:30px; line-height:1;}
+.hero-meta .v{font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-top:7px;}
+.scripture{font-family:var(--serif); font-style:italic; font-size:15px; color:var(--muted); margin-top:34px;}
+
+.cta{
+  display:inline-flex; align-items:center; gap:11px; text-decoration:none; cursor:pointer;
+  background:var(--ink); color:var(--paper); border:1px solid var(--ink);
+  padding:14px 26px; font-size:12.5px; letter-spacing:.13em; text-transform:uppercase;
+  transition:background .28s, color .28s; border-radius:0;
+}
+.cta:hover{background:transparent; color:var(--ink);}
+.cta.ghost{background:transparent; color:var(--ink); border-color:var(--line-2);}
+.cta.ghost:hover{background:var(--ink); color:var(--paper); border-color:var(--ink);}
+.cta[disabled]{opacity:.35; pointer-events:none;}
+
+/* ---------- Sections ---------- */
+section{scroll-margin-top:80px;}
+.sec{padding:clamp(56px,9vh,112px) 0;}
+.sec-head{display:grid; grid-template-columns:180px 1fr; gap:clamp(20px,4vw,60px); margin-bottom:clamp(32px,5vw,64px);}
+@media(max-width:820px){ .sec-head{grid-template-columns:1fr; gap:14px;} }
+.sec-head h2{font-size:clamp(30px,4.4vw,54px); line-height:1.06; max-width:20ch;}
+.sec-head p{max-width:62ch; color:var(--ink-2); margin:16px 0 0;}
+.tint{background:var(--paper-2);}
+.dark{background:var(--ink); color:var(--paper-2);}
+.dark .eyebrow{color:#8F887A;}
+.dark .rule{background:#2B2924;}
+
+/* ---------- Steps ---------- */
+.steps{display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:var(--line); border:1px solid var(--line);}
+@media(max-width:900px){ .steps{grid-template-columns:1fr 1fr;} }
+@media(max-width:560px){ .steps{grid-template-columns:1fr;} }
+.step{background:var(--paper); padding:30px 26px 34px;}
+.step .n{font-family:var(--serif); font-size:13px; letter-spacing:.2em; color:var(--accent);}
+.step h4{font-size:22px; margin:14px 0 9px;}
+.step p{margin:0; font-size:14px; color:var(--ink-2); line-height:1.6;}
+
+/* ---------- Engine ---------- */
+.engine{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.02fr); gap:1px; background:var(--line); border:1px solid var(--line);}
+@media(max-width:1040px){ .engine{grid-template-columns:1fr;} }
+.panel{background:var(--paper); padding:clamp(24px,3vw,40px);}
+.panel.sheet{background:var(--paper-2);}
+.panel-head{display:flex; align-items:baseline; justify-content:space-between; gap:16px; margin-bottom:26px;}
+.panel-head h3{font-size:26px;}
+
+.field{margin-bottom:19px;}
+.field label{display:block; font-size:10.5px; letter-spacing:.15em; text-transform:uppercase; color:var(--muted); margin-bottom:7px;}
+.field .hint{font-size:12px; color:var(--muted); margin-top:6px; line-height:1.5;}
+.inp, select.inp{
+  width:100%; background:transparent; border:0; border-bottom:1px solid var(--line-2);
+  padding:9px 0; font-size:16px; font-weight:300; outline:none; border-radius:0;
+  transition:border-color .25s;
+}
+.inp:focus{border-color:var(--accent);}
+select.inp{
+  appearance:none; -webkit-appearance:none; cursor:pointer; padding-right:22px;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='11' height='7' viewBox='0 0 11 7'><path d='M1 1l4.5 4.5L10 1' fill='none' stroke='%238A857A' stroke-width='1.1'/></svg>");
+  background-repeat:no-repeat; background-position:right 2px center;
+}
+.row{display:grid; grid-template-columns:1fr 1fr; gap:20px;}
+.row3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:20px;}
+@media(max-width:520px){ .row, .row3{grid-template-columns:1fr;} }
+
+.segmented{display:flex; border:1px solid var(--line-2); width:100%;}
+.segmented button{
+  flex:1; background:transparent; border:0; padding:10px 4px; cursor:pointer;
+  font-size:11.5px; letter-spacing:.1em; color:var(--muted); transition:.2s;
+  border-right:1px solid var(--line-2);
+}
+.segmented button:last-child{border-right:0;}
+.segmented button[aria-pressed="true"]{background:var(--ink); color:var(--paper);}
+.segmented button:hover:not([aria-pressed="true"]){background:var(--paper-3); color:var(--ink);}
+
+/* range */
+input[type=range]{
+  -webkit-appearance:none; appearance:none; width:100%; height:1px; background:var(--line-2); outline:none; margin:16px 0 4px;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none; width:13px; height:13px; border-radius:50%;
+  background:var(--paper); border:1.4px solid var(--accent); cursor:pointer; margin-top:0;
+}
+input[type=range]::-moz-range-thumb{
+  width:13px; height:13px; border-radius:50%; background:var(--paper); border:1.4px solid var(--accent); cursor:pointer;
+}
+
+/* ---------- Offer sheet ---------- */
+.offer-hero{padding:6px 0 22px; border-bottom:1px solid var(--line-2);}
+.offer-amt{font-family:var(--serif); font-size:clamp(44px,7vw,78px); line-height:1; letter-spacing:-.03em;}
+.offer-amt .cur{font-size:.42em; letter-spacing:.06em; color:var(--muted); vertical-align:.42em; margin-right:.22em;}
+.offer-sub{display:flex; flex-wrap:wrap; gap:8px 22px; margin-top:16px;}
+.chip{
+  font-size:11px; letter-spacing:.09em; text-transform:uppercase; color:var(--accent-deep);
+  background:var(--accent-wash); border:1px solid #E6DBC4; padding:5px 11px;
+}
+.chip.n{color:var(--neg); background:#FAF0ED; border-color:#EFDBD5;}
+.chip.p{color:var(--pos); background:#EFF4EF; border-color:#DCE6DC;}
+.chip.q{color:var(--muted); background:transparent; border-color:var(--line-2);}
+
+.lines{margin:22px 0 0;}
+.line{display:flex; justify-content:space-between; gap:16px; padding:9px 0; border-bottom:1px solid var(--line); font-size:14px;}
+.line:last-child{border-bottom:0;}
+.line .l{color:var(--ink-2);}
+.line .r{font-variant-numeric:tabular-nums; white-space:nowrap;}
+.line.tot{border-top:1px solid var(--ink); border-bottom:0; margin-top:8px; padding-top:13px; font-size:15px;}
+.line.tot .l{color:var(--ink);}
+.line small{display:block; color:var(--muted); font-size:11.5px; line-height:1.45; margin-top:2px; max-width:46ch;}
+.neg{color:var(--neg);} .pos{color:var(--pos);}
+
+.dist{margin:26px 0 0; border:1px solid var(--line); background:var(--paper); padding:18px 16px 12px;}
+.dist svg{width:100%; height:150px; display:block;}
+.dist-legend{display:flex; flex-wrap:wrap; gap:6px 20px; margin-top:10px; font-size:11px; color:var(--muted);}
+.dist-legend i{display:inline-block; width:14px; height:0; border-top-width:1.4px; border-top-style:solid; vertical-align:middle; margin-right:6px;}
+
+/* ---------- Evidence ---------- */
+.evidence{display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--line); border:1px solid var(--line);}
+@media(max-width:760px){ .evidence{grid-template-columns:1fr;} }
+.ev{
+  background:var(--paper); padding:16px 18px; cursor:pointer; display:flex; gap:13px;
+  transition:background .2s; align-items:flex-start;
+}
+.ev:hover{background:var(--paper-2);}
+.ev input{margin:0; accent-color:var(--accent-deep); width:15px; height:15px; margin-top:3px; flex:none; cursor:pointer;}
+.ev .t{font-size:14px; line-height:1.4;}
+.ev .d{font-size:11.5px; color:var(--muted); line-height:1.5; margin-top:3px;}
+.ev .w{font-size:10.5px; color:var(--accent-deep); letter-spacing:.09em; margin-top:5px; text-transform:uppercase;}
+.ev[data-on="1"]{background:var(--accent-wash);}
+.ev[data-on="1"] .t{color:var(--ink);}
+
+/* ---------- Counter ---------- */
+.counter-box{border:1px solid var(--line); background:var(--paper); padding:clamp(22px,3vw,34px); margin-top:1px;}
+.verdict{border-left:2px solid var(--line-2); padding:16px 20px; margin-top:22px; background:var(--paper-2); display:none;}
+.verdict.show{display:block; animation:fade .45s ease both;}
+.verdict h4{font-size:21px; margin-bottom:7px;}
+.verdict p{margin:0; font-size:14px; color:var(--ink-2); line-height:1.62;}
+.verdict.ok{border-color:var(--pos);} .verdict.ok h4{color:var(--pos);}
+.verdict.mid{border-color:var(--accent);} .verdict.mid h4{color:var(--accent-deep);}
+.verdict.no{border-color:var(--neg);} .verdict.no h4{color:var(--neg);}
+@keyframes fade{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+
+/* ---------- Timeline ---------- */
+.timeline{display:grid; grid-template-columns:repeat(5,1fr); gap:1px; background:#2B2924; border:1px solid #2B2924; margin-top:8px;}
+@media(max-width:960px){ .timeline{grid-template-columns:1fr 1fr;} }
+@media(max-width:520px){ .timeline{grid-template-columns:1fr;} }
+.tl{background:var(--ink); padding:26px 22px 30px;}
+.tl .t{font-family:var(--serif); font-size:30px; color:var(--accent); line-height:1;}
+.tl h4{font-size:17px; margin:14px 0 8px; color:var(--paper-2);}
+.tl p{margin:0; font-size:13px; color:#9A9386; line-height:1.6;}
+
+/* ---------- Theory ---------- */
+.theory{display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--line); border:1px solid var(--line);}
+@media(max-width:860px){ .theory{grid-template-columns:1fr;} }
+.th{background:var(--paper); padding:clamp(24px,3vw,40px);}
+.th .who{font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--accent-deep);}
+.th h3{font-size:27px; margin:12px 0 12px; line-height:1.18;}
+.th p{margin:0 0 13px; font-size:14.5px; color:var(--ink-2); line-height:1.68;}
+.th p:last-child{margin-bottom:0;}
+.formula{
+  font-family:var(--serif); font-size:16px; background:var(--paper-2); border-left:2px solid var(--accent);
+  padding:13px 17px; margin:15px 0; line-height:1.6; overflow-x:auto; white-space:nowrap;
+}
+.formula em{color:var(--accent-deep); font-style:italic;}
+
+/* ---------- Partners ---------- */
+.houses{display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:var(--line); border:1px solid var(--line);}
+@media(max-width:960px){ .houses{grid-template-columns:1fr 1fr;} }
+@media(max-width:520px){ .houses{grid-template-columns:1fr;} }
+.house{background:var(--paper); padding:24px 22px 26px; text-decoration:none; display:block; transition:background .25s;}
+.house:hover{background:var(--accent-wash);}
+.house .tier{font-size:10px; letter-spacing:.18em; text-transform:uppercase; color:var(--accent-deep);}
+.house h4{font-size:20px; margin:9px 0 6px; line-height:1.25;}
+.house p{margin:0; font-size:12.5px; color:var(--muted); line-height:1.55;}
+.house .go{font-size:11px; letter-spacing:.1em; color:var(--ink-2); margin-top:12px; display:inline-block; border-bottom:1px solid var(--line-2); padding-bottom:1px;}
+
+.affil{display:grid; grid-template-columns:1.1fr .9fr; gap:clamp(24px,5vw,70px); align-items:center;}
+@media(max-width:860px){ .affil{grid-template-columns:1fr;} }
+.affil-card{border:1px solid var(--line-2); background:var(--paper); padding:clamp(26px,3.4vw,42px);}
+.affil-card .cn{font-family:var(--serif); font-size:30px; line-height:1.2;}
+.affil-card .zh{font-family:var(--serif); font-size:22px; color:var(--accent-deep); letter-spacing:.06em; margin-bottom:4px;}
+.affil-list{list-style:none; padding:0; margin:20px 0 0;}
+.affil-list li{padding:11px 0; border-top:1px solid var(--line); font-size:14px; color:var(--ink-2); display:flex; gap:12px;}
+.affil-list li span{color:var(--accent); flex:none;}
+
+/* ---------- Footer ---------- */
+footer{background:var(--ink); color:#9A9386; padding:clamp(48px,7vh,84px) 0 34px; font-size:13px;}
+footer a{color:var(--paper-2); text-decoration:none; border-bottom:1px solid #3A382F;}
+footer a:hover{border-color:var(--accent);}
+.foot-grid{display:grid; grid-template-columns:1.4fr 1fr 1fr 1fr; gap:34px; padding-bottom:40px; border-bottom:1px solid #2B2924;}
+@media(max-width:860px){ .foot-grid{grid-template-columns:1fr 1fr;} }
+@media(max-width:520px){ .foot-grid{grid-template-columns:1fr;} }
+.foot-grid h5{font-size:10.5px; letter-spacing:.18em; text-transform:uppercase; color:#6E695E; margin:0 0 15px; font-weight:400; font-family:var(--sans);}
+.foot-grid ul{list-style:none; margin:0; padding:0;}
+.foot-grid li{margin-bottom:9px;}
+.foot-bot{display:flex; flex-wrap:wrap; gap:14px 30px; justify-content:space-between; padding-top:26px; font-size:11.5px; color:#6E695E;}
+.disclaim{max-width:88ch; margin-top:20px; font-size:11.5px; color:#6E695E; line-height:1.7;}
+
+.fade-up{opacity:0; transform:translateY(16px); transition:opacity .8s cubic-bezier(.2,.7,.3,1), transform .8s cubic-bezier(.2,.7,.3,1);}
+.fade-up.in{opacity:1; transform:none;}
+@media (prefers-reduced-motion: reduce){ .fade-up{opacity:1; transform:none; transition:none;} html{scroll-behavior:auto;} }
+</style>
+</head>
+<body>
+
+<!-- ══════════════ NAV ══════════════ -->
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="#top">
+      <svg viewBox="0 0 40 28" aria-hidden="true">
+        <path d="M1.5 23C10 21 16 15.5 20 5c4 10.5 10 16 18.5 18" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/>
+        <path d="M8 25.5c4.8-1.4 8.6-4.9 12-11.4 3.4 6.5 7.2 10 12 11.4" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" opacity=".55"/>
+      </svg>
+      <span>
+        <div class="brand-txt">RRAP</div>
+        <div class="brand-sub">Rhodie Reserve</div>
+      </span>
+    </a>
+    <nav class="links">
+      <a href="#instrument">The Instrument</a>
+      <a href="#engine">Offer Engine</a>
+      <a href="#negotiate">Negotiation</a>
+      <a href="#settlement">Settlement</a>
+      <a href="#theory">Methodology</a>
+      <a href="#houses">Houses</a>
+      <a href="#affiliation">Affiliation</a>
+    </nav>
+    <a class="cta" href="#engine">Request an offer</a>
+  </div>
+</header>
+
+<!-- ══════════════ HERO ══════════════ -->
+<div id="top"></div>
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">Rhodie Reserve Auction Purchaser</div>
+      <h1>We buy<br>the <em>reserve</em>.</h1>
+      <p class="scripture">“But they that wait upon the LORD shall renew their strength; they shall mount up with wings as eagles.” — Isaiah 40:31</p>
+    </div>
+    <div>
+      <p class="hero-lede">Your auction house has given you an estimate. We convert that estimate into cash, in your hand, within seventy-two hours — and we carry the auction risk.</p>
+      <div class="hero-meta">
+        <div><div class="k mono">72<span style="font-size:.5em">h</span></div><div class="v">To settled funds</div></div>
+        <div><div class="k mono">4</div><div class="v">Settlement currencies</div></div>
+        <div><div class="k">2020</div><div class="v">Nobel-calibrated pricing</div></div>
+      </div>
+      <div style="margin-top:32px; display:flex; gap:12px; flex-wrap:wrap;">
+        <a class="cta" href="#engine">Price my lot</a>
+        <a class="cta ghost" href="#theory">Read the methodology</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<!-- ══════════════ THE INSTRUMENT ══════════════ -->
+<section class="sec" id="instrument">
+  <div class="wrap">
+    <div class="sec-head fade-up">
+      <div class="eyebrow">01 — The instrument</div>
+      <div>
+        <h2>A consignment is an option you have written for free.</h2>
+        <p>Between the day a lot is catalogued and the day the proceeds clear, a consignor waits eight to sixteen weeks, holds the entire price risk, and pays a vendor's commission for the privilege. RRAP purchases that position outright. You transfer the economic interest in the sale; we transfer cash. The lot proceeds to auction exactly as catalogued, under your consignment, at the house you chose.</p>
+      </div>
+    </div>
+    <div class="steps fade-up">
+      <div class="step">
+        <div class="n">I</div><h4>Submit the estimate</h4>
+        <p>Enter the reserve range your auction house has issued, the sale date, and the format. Nothing else is required to receive an indicative offer.</p>
+      </div>
+      <div class="step">
+        <div class="n">II</div><h4>Receive a firm price</h4>
+        <p>The engine returns a binding offer, the expected-hammer distribution behind it, and every deduction shown in full. No opaque haircuts.</p>
+      </div>
+      <div class="step">
+        <div class="n">III</div><h4>Negotiate with evidence</h4>
+        <p>Every verified document you supply narrows our uncertainty and raises the offer. This is not goodwill — it is the linkage principle, priced.</p>
+      </div>
+      <div class="step">
+        <div class="n">IV</div><h4>Settle in 72 hours</h4>
+        <p>Irrevocable payment instruction lodged with the house; funds released in ZAR, EUR, USD or HKD. We take the hammer risk from that moment.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ ENGINE ══════════════ -->
+<section class="sec tint" id="engine">
+  <div class="wrap">
+    <div class="sec-head fade-up">
+      <div class="eyebrow">02 — Offer engine</div>
+      <div>
+        <h2>The reserve, priced in real time.</h2>
+        <p>The model treats the auction house's estimate range as an eighty-percent confidence interval on the hammer price, then applies the revenue ranking of Milgrom &amp; Weber, the linkage uplift from verified information, and Wilson's shading for common-value uncertainty and adverse selection. Every figure below recomputes as you type.</p>
+      </div>
+    </div>
+
+    <div class="engine fade-up">
+      <!-- ── INPUTS ── -->
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Lot particulars</h3>
+          <div class="eyebrow">Step 1</div>
+        </div>
+
+        <div class="field">
+          <label for="cur">Settlement currency</label>
+          <div class="segmented" id="curSeg" role="group" aria-label="Settlement currency">
+            <button type="button" data-cur="ZAR" aria-pressed="true">ZAR&nbsp;R</button>
+            <button type="button" data-cur="EUR" aria-pressed="false">EUR&nbsp;€</button>
+            <button type="button" data-cur="USD" aria-pressed="false">USD&nbsp;$</button>
+            <button type="button" data-cur="HKD" aria-pressed="false">HKD&nbsp;HK$</button>
+          </div>
+          <div class="hint" id="fxHint">Indicative cross rates. Settlement is executed at the spot rate fixed on the day the agreement is signed.</div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="low">Reserve estimate — low</label>
+            <input class="inp mono" id="low" type="number" min="0" step="any" value="22000">
+          </div>
+          <div class="field">
+            <label for="high">Reserve estimate — high</label>
+            <input class="inp mono" id="high" type="number" min="0" step="any" value="48000">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="cat">Category</label>
+          <select class="inp" id="cat"></select>
+          <div class="hint" id="catHint"></div>
+        </div>
+
+        <div class="field">
+          <label for="house">Auction house</label>
+          <select class="inp" id="house"></select>
+          <div class="hint" id="houseHint"></div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="format">Sale format</label>
+            <select class="inp" id="format">
+              <option value="live">Live ascending (English)</option>
+              <option value="hybrid">Live + online proxy</option>
+              <option value="timed">Timed online (proxy only)</option>
+              <option value="sealed">Sealed bid / private treaty</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="days">Days to sale</label>
+            <input class="inp mono" id="days" type="number" min="0" max="400" step="1" value="63">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="depth">Expected registered bidders on the lot — <span class="mono" id="depthOut">7</span></label>
+          <input type="range" id="depth" min="2" max="30" step="1" value="7">
+          <div class="hint">Demand depth. Under affiliated values the marginal bidder moves the hammer far less than the second-highest — beyond roughly a dozen serious bidders the curve flattens sharply.</div>
+        </div>
+
+        <div class="field">
+          <label for="vendor">Vendor's commission retained by the house — <span class="mono" id="vendorOut">12.0%</span></label>
+          <input type="range" id="vendor" min="0" max="30" step="0.5" value="12">
+          <div class="hint">Deducted from the hammer before proceeds reach the consignment account. The buyer's premium (15% + VAT on commission at RKA) accrues to the house, not to the vendor, and is therefore excluded.</div>
+        </div>
+
+        <details style="margin-top:26px;">
+          <summary style="cursor:pointer; font-size:11px; letter-spacing:.15em; text-transform:uppercase; color:var(--muted);">Underwriting parameters</summary>
+          <div style="padding-top:20px;">
+            <div class="row">
+              <div class="field">
+                <label for="wacc">Cost of capital, annual — <span class="mono" id="waccOut">18%</span></label>
+                <input type="range" id="wacc" min="4" max="40" step="0.5" value="18">
+              </div>
+              <div class="field">
+                <label for="hurdle">Minimum gross spread — <span class="mono" id="hurdleOut">18%</span></label>
+                <input type="range" id="hurdle" min="5" max="45" step="1" value="18">
+              </div>
+            </div>
+            <div class="field">
+              <label for="fx">Override cross rate vs USD</label>
+              <input class="inp mono" id="fx" type="number" step="any" placeholder="auto">
+              <div class="hint">Leave blank to use the indicative rate.</div>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- ── OFFER SHEET ── -->
+      <div class="panel sheet">
+        <div class="panel-head">
+          <h3>Offer sheet</h3>
+          <div class="eyebrow">Step 2 — binding 72h</div>
+        </div>
+
+        <div class="offer-hero">
+          <div class="eyebrow" style="margin-bottom:12px;">RRAP purchase price for the reserve</div>
+          <div class="offer-amt"><span class="cur" id="offCur">R</span><span class="mono" id="offAmt">—</span></div>
+          <div class="offer-sub" id="offChips"></div>
+        </div>
+
+        <div class="lines" id="lines"></div>
+
+        <div class="dist">
+          <div class="eyebrow" style="margin-bottom:10px;">Hammer price distribution — lognormal, calibrated to the estimate band</div>
+          <svg id="chart" viewBox="0 0 640 150" preserveAspectRatio="none" role="img" aria-label="Probability density of the hammer price"></svg>
+          <div class="dist-legend">
+            <span><i style="border-color:var(--accent)"></i>RRAP offer</span>
+            <span><i style="border-color:var(--ink-2)"></i>Expected hammer</span>
+            <span><i style="border-color:var(--muted); border-top-style:dashed"></i>Estimate band</span>
+            <span><i style="border-color:var(--neg)"></i>Break-even hammer</span>
+          </div>
+        </div>
+
+        <div style="margin-top:26px; display:flex; gap:12px; flex-wrap:wrap;">
+          <a class="cta" href="#negotiate">Improve this offer</a>
+          <button class="cta ghost" id="btnPrint" type="button">Print term sheet</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ NEGOTIATION ══════════════ -->
+<section class="sec" id="negotiate">
+  <div class="wrap">
+    <div class="sec-head fade-up">
+      <div class="eyebrow">03 — Negotiation</div>
+      <div>
+        <h2>Information is the only currency that moves our price.</h2>
+        <p>Milgrom and Weber proved that a seller who commits to revealing what they know earns more, because informed bidders no longer need to protect themselves against the winner's curse. RRAP runs that result in reverse: every item of verified evidence you attach narrows our estimate of the hammer, shrinks the shading we must apply, and is passed back to you as a higher price. Tick what you hold.</p>
+      </div>
+    </div>
+
+    <div class="evidence fade-up" id="evidence"></div>
+
+    <div class="counter-box fade-up">
+      <div class="row" style="align-items:end; gap:28px;">
+        <div>
+          <div class="eyebrow" style="margin-bottom:14px;">Information index</div>
+          <div style="font-family:var(--serif); font-size:46px; line-height:1;"><span class="mono" id="infoPct">5</span>%</div>
+          <div class="hint" style="margin-top:8px;">Revised offer: <strong class="mono" id="revOffer">—</strong> &nbsp;·&nbsp; movement from base <strong class="mono" id="revDelta">—</strong></div>
+        </div>
+        <div class="field" style="margin:0;">
+          <label for="counter">Your counter-offer — name your price</label>
+          <input class="inp mono" id="counter" type="number" step="any" placeholder="Enter an amount">
+          <div class="hint">RRAP holds a reservation price, exactly as a bidder does. Counter above it and we decline; counter below it and we sign. The engine will tell you which side you are on, and what evidence would move the boundary.</div>
+        </div>
+      </div>
+      <div style="margin-top:24px;">
+        <button class="cta" id="btnCounter" type="button">Submit counter-offer</button>
+      </div>
+      <div class="verdict" id="verdict"><h4 id="vTitle"></h4><p id="vBody"></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ SETTLEMENT ══════════════ -->
+<section class="sec dark" id="settlement">
+  <div class="wrap">
+    <div class="sec-head fade-up">
+      <div class="eyebrow">04 — Settlement</div>
+      <div>
+        <h2 style="color:var(--paper-2)">Seventy-two hours, four currencies, one signature.</h2>
+        <p style="color:#9A9386">The clock starts when the Reserve Purchase Agreement is countersigned. The lot never leaves the auction house's custody chain — we take an irrevocable assignment of the sale proceeds, notified to the house in writing, and insure our interest from the moment funds are committed.</p>
+      </div>
+    </div>
+    <div class="timeline fade-up">
+      <div class="tl"><div class="t mono">T+0</div><h4>Agreement executed</h4><p>Reserve Purchase Agreement signed electronically. Offer becomes irrevocable on our side and lapses if unsigned at 72 hours.</p></div>
+      <div class="tl"><div class="t mono">T+4h</div><h4>Screening</h4><p>KYC and AML, sanctions and PEP screening, provenance and title check against the Art Loss Register and, for Asian works, HKACMA member records.</p></div>
+      <div class="tl"><div class="t mono">T+24h</div><h4>Assignment lodged</h4><p>Irrevocable payment instruction served on the auction house. Consignment and catalogue entry remain unchanged in the vendor's name.</p></div>
+      <div class="tl"><div class="t mono">T+48h</div><h4>Cover attaches</h4><p>All-risks insurance binder incepts over our economic interest. Condition record and imaging archived to the lot file.</p></div>
+      <div class="tl"><div class="t mono">T+72h</div><h4>Funds settled</h4><p>Value delivered by SARB-compliant EFT in ZAR, SEPA in EUR, Fedwire or SWIFT in USD, and CHATS in HKD. Cleared, not pending.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ THEORY ══════════════ -->
+<section class="sec" id="theory">
+  <div class="wrap">
+    <div class="sec-head fade-up">
+      <div class="eyebrow">05 — Methodology</div>
+      <div>
+        <h2>Built on the work that won the 2020 Nobel Prize.</h2>
+        <p>Robert Wilson and Paul Milgrom were awarded the Sveriges Riksbank Prize in Economic Sciences in Memory of Alfred Nobel for improvements to auction theory and inventions of new auction formats. RRAP is a direct commercial application of three of their results. We state them plainly, and we state exactly where each one enters the price.</p>
+      </div>
+    </div>
+
+    <div class="theory fade-up">
+      <div class="th">
+        <div class="who">Robert B. Wilson · Common values</div>
+        <h3>The winner's curse, and why we shade.</h3>
+        <p>Wilson showed that when an object has a <em>common value</em> — a worth that is broadly the same for everyone, but unknown — the bidder who wins is disproportionately the one who most overestimated it. Rational bidders therefore bid below their own best estimate, and shade further as uncertainty grows.</p>
+        <p>RRAP is a bidder for the reserve. The wider the auction house's estimate band, the greater our uncertainty, and the more we must shade.</p>
+        <div class="formula">δ<sub>WC</sub> = 0.60 · <em>σ</em>, &nbsp; where <em>σ</em> = ln(H⁄L) ⁄ 2·1.2816</div>
+        <p>A band of R22,000–R48,000 implies σ ≈ 0.304 and a shading of roughly eighteen percent. A band of R30,000–R36,000 implies σ ≈ 0.071 and a shading near four percent. Narrow the band and you keep the difference.</p>
+      </div>
+
+      <div class="th">
+        <div class="who">Milgrom &amp; Weber · The linkage principle</div>
+        <h3>Publish what you know and you will be paid for it.</h3>
+        <p>The linkage principle states that a seller who commits in advance to revealing information earns more in expectation, because the price paid becomes linked to a signal the bidder cannot manipulate, and the defensive discount for the winner's curse falls away.</p>
+        <p>This is why catalogue essays, condition reports and certificates of authenticity exist. It is also why our offer moves when you supply them: the uplift is not a courtesy, it is your share of an effect that is measurable.</p>
+        <div class="formula">E[H] ← E[H] · (1 + 0.35 · <em>σ</em> · <em>I</em>), &nbsp; <em>I</em> ∈ [0,1]</div>
+        <p>Verified evidence simultaneously narrows σ by up to a quarter, which compounds through the shading term. High-information lots are worth materially more to us than low-information lots of identical estimate.</p>
+      </div>
+
+      <div class="th">
+        <div class="who">Milgrom &amp; Weber · Affiliation</div>
+        <h3>The format is not neutral.</h3>
+        <p>When bidders' valuations are <em>affiliated</em> — when one bidder's high opinion makes another's high opinion more likely — the revenue equivalence theorem collapses. Milgrom and Weber established a strict ranking: the English ascending auction yields more than the second-price sealed bid, which yields more than the first-price sealed bid or the Dutch auction.</p>
+        <p>An ascending room lets bidders read each other's information as the price climbs. A sealed envelope does not. We price the difference.</p>
+        <div class="formula">Live ascending 1.000 &nbsp;·&nbsp; Hybrid 0.985 &nbsp;·&nbsp; Timed proxy 0.965 &nbsp;·&nbsp; Sealed 0.920</div>
+        <p>The absentee mechanism described in most house terms — bidding on your behalf in set increments up to a stated maximum, and paying only what the lot reaches — is a second-price proxy, and sits precisely where the theory places it.</p>
+      </div>
+
+      <div class="th">
+        <div class="who">Adverse selection · Our own discipline</div>
+        <h3>The consignor knows more than we do.</h3>
+        <p>Akerlof's lemons problem applies to us, not to you. Consignors who accept a cash offer are, on average, more likely to be the ones who privately suspect the lot will underperform. We cannot observe that suspicion, so we price against it.</p>
+        <div class="formula">δ<sub>AS</sub> = 0.05 + 0.10 · (1 − <em>I</em>)</div>
+        <p>That penalty is at its harshest when you tell us nothing and disappears almost entirely when the lot is fully documented. It is the single largest discretionary term in the sheet, and it is the one wholly within your control. Demand depth and format enter through the expected hammer; the probability of failing to reach reserve is carried separately, at a thirty-five percent haircut on the shortfall scenario.</p>
+      </div>
+    </div>
+
+    <p style="margin-top:26px; font-size:13px; color:var(--muted); max-width:86ch;">Primary source: <a href="https://news.stanford.edu/stories/2020/11/bid-picture-nobel-prize-winners-explain-auction-theory-collaboration" style="color:var(--accent-deep)">“The bid picture: Nobel Prize winners explain auction theory and collaboration” — Stanford News, November 2020</a>. Coefficients above are RRAP's own calibration and are not attributable to Professors Wilson or Milgrom.</p>
+  </div>
+</section>
+
+<!-- ══════════════ HOUSES ══════════════ -->
+<section class="sec tint" id="houses">
+  <div class="wrap">
+    <div class="sec-head fade-up">
+      <div class="eyebrow">06 — Recognised houses</div>
+      <div>
+        <h2>We make offers where the record is public.</h2>
+        <p>RRAP underwrites lots consigned to houses that publish results, honour reserves and settle to a stated timetable. Realisation quality — the ratio of achieved hammer to published estimate over a rolling twenty-four months — sets the house multiplier in the engine.</p>
+      </div>
+    </div>
+    <div class="houses fade-up" id="houseGrid"></div>
+    <p style="margin-top:22px; font-size:12.5px; color:var(--muted); max-width:84ch;">Listing denotes eligibility for an RRAP offer. It does not imply endorsement by, agency for, or any commercial relationship with the houses named. Consignors remain bound by their own house terms.</p>
+  </div>
+</section>
+
+<!-- ══════════════ AFFILIATION ══════════════ -->
+<section class="sec" id="affiliation">
+  <div class="wrap">
+    <div class="sec-head fade-up">
+      <div class="eyebrow">07 — Affiliation</div>
+      <div>
+        <h2>Hong Kong Art Craft Merchants Association.</h2>
+        <p>Founded in 1968, the Association has served the Hollywood Road and Cat Street trade for more than half a century, and its Certificate of Antiquity is among the most widely relied-upon authentication instruments in the Chinese works of art market. RRAP recognises the Association's certification as a first-class information signal.</p>
+      </div>
+    </div>
+
+    <div class="affil fade-up">
+      <div class="affil-card">
+        <div class="zh">香港藝術品商會</div>
+        <div class="cn">Hong Kong Art Craft Merchants Association Ltd</div>
+        <p style="color:var(--ink-2); font-size:14.5px; margin:16px 0 0;">Under the collaboration protocol, a lot accompanied by a current Certificate of Antiquity carries the maximum single evidence weight in the RRAP information index, and Association members may route consignor enquiries directly to the RRAP desk.</p>
+        <ul class="affil-list">
+          <li><span>—</span><div>Certificate of Antiquity accepted as primary authentication for ceramics, jade, bronze, cloisonné, snuff bottles and classical furniture.</div></li>
+          <li><span>—</span><div>Member-referred lots priced in HKD with settlement by CHATS inside the 72-hour window.</div></li>
+          <li><span>—</span><div>Appraisal committee findings admitted into the negotiation record without re-inspection.</div></li>
+          <li><span>—</span><div>Reciprocal referral of Southern African consignors holding Chinese works of art to Association members for appraisal.</div></li>
+        </ul>
+        <div style="margin-top:26px; display:flex; gap:12px; flex-wrap:wrap;">
+          <a class="cta" href="https://artcraft.org.hk/index.php/en-GB/" target="_blank" rel="noopener">Visit the Association</a>
+          <a class="cta ghost" href="https://artcraft.org.hk/index.php/en-GB/2014-04-24-03-09-18" target="_blank" rel="noopener">Certificate specimens</a>
+        </div>
+      </div>
+      <div>
+        <div class="eyebrow">Why this matters to the price</div>
+        <h3 style="font-size:clamp(26px,3.2vw,38px); line-height:1.18; margin:14px 0 16px;">Authentication is the linkage principle in physical form.</h3>
+        <p style="color:var(--ink-2); font-size:15px;">A certificate does two things at once in our model. It lifts the expected hammer, because bidders no longer discount for the risk of misattribution. And it collapses σ, because the range of plausible values narrows around the attributed one. Both effects run in the consignor's favour, and both are visible in the offer sheet the moment the box is ticked.</p>
+        <p style="color:var(--ink-2); font-size:15px;">On a typical Qing ceramic estimated HK$180,000–HK$420,000, certification alone has moved the RRAP offer by a double-digit percentage in our own back-testing. Try it in the engine above.</p>
+        <p style="font-size:13px; color:var(--muted); margin-top:22px;">Association enquiries: <a href="mailto:desk@rrap.co.za" style="color:var(--accent-deep)">desk@rrap.co.za</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ FOOTER ══════════════ -->
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <div style="display:flex; align-items:center; gap:11px; color:var(--accent);">
+          <svg viewBox="0 0 40 28" style="width:30px;height:21px" aria-hidden="true">
+            <path d="M1.5 23C10 21 16 15.5 20 5c4 10.5 10 16 18.5 18" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/>
+            <path d="M8 25.5c4.8-1.4 8.6-4.9 12-11.4 3.4 6.5 7.2 10 12 11.4" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" opacity=".55"/>
+          </svg>
+          <span style="font-family:var(--serif); font-size:22px; letter-spacing:.16em; color:var(--paper-2)">RRAP</span>
+        </div>
+        <p style="margin:16px 0 0; max-width:36ch; line-height:1.7;">Rhodie Reserve Auction Purchaser. We purchase reserve positions on consigned lots and settle within seventy-two hours.</p>
+      </div>
+      <div>
+        <h5>Portal</h5>
+        <ul>
+          <li><a href="#instrument">The Instrument</a></li>
+          <li><a href="#engine">Offer Engine</a></li>
+          <li><a href="#negotiate">Negotiation</a></li>
+          <li><a href="#settlement">Settlement</a></li>
+          <li><a href="#theory">Methodology</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Houses</h5>
+        <ul>
+          <li><a href="https://www.straussart.co.za" target="_blank" rel="noopener">Strauss &amp; Co</a></li>
+          <li><a href="https://www.rkauctioneers.co.za" target="_blank" rel="noopener">RK Auctioneers</a></li>
+          <li><a href="https://www.sothebys.com" target="_blank" rel="noopener">Sotheby's</a></li>
+          <li><a href="https://www.christies.com" target="_blank" rel="noopener">Christie's</a></li>
+          <li><a href="https://www.bonhams.com" target="_blank" rel="noopener">Bonhams</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>Affiliation</h5>
+        <ul>
+          <li><a href="https://artcraft.org.hk/index.php/en-GB/" target="_blank" rel="noopener">HK Art Craft Merchants Assn.</a></li>
+          <li><a href="https://news.stanford.edu/stories/2020/11/bid-picture-nobel-prize-winners-explain-auction-theory-collaboration" target="_blank" rel="noopener">Wilson &amp; Milgrom, 2020</a></li>
+          <li><a href="mailto:desk@rrap.co.za">desk@rrap.co.za</a></li>
+        </ul>
+      </div>
+    </div>
+    <p class="disclaim"><strong style="color:#8F887A">Important.</strong> This portal is a working demonstration. Figures produced by the offer engine are indicative, generated by a model, and do not constitute a binding offer, an investment recommendation, or valuation advice. Reserve purchase is a transfer of price risk and may result in the consignor receiving materially less than the eventual hammer price. RRAP is not a licensed financial services provider in any jurisdiction shown, and nothing here is legal, tax or financial advice — take your own before signing anything. Auction house names and the Hong Kong Art Craft Merchants Association are referenced for identification; no affiliation is asserted beyond that expressly agreed in writing.</p>
+    <div class="foot-bot">
+      <span>© 2026 RRAP · Rhodie Reserve Auction Purchaser</span>
+      <span style="font-family:var(--serif); font-style:italic;">They shall mount up with wings as eagles. — Isaiah 40:31</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* ════════════════════════════════════════════════════════════
+   RRAP — pricing engine
+   Wilson (winner's curse) · Milgrom & Weber (linkage, affiliation)
+   ════════════════════════════════════════════════════════════ */
+(function(){
+"use strict";
+
+/* ---------- statistics ---------- */
+var Z80 = 1.2815515655446004;
+
+function erf(x){
+  var s = x < 0 ? -1 : 1; x = Math.abs(x);
+  var a1=0.254829592,a2=-0.284496736,a3=1.421413741,a4=-1.453152027,a5=1.061405429,p=0.3275911;
+  var t = 1/(1+p*x);
+  var y = 1 - (((((a5*t+a4)*t)+a3)*t+a2)*t+a1)*t*Math.exp(-x*x);
+  return s*y;
+}
+function ncdf(z){ return 0.5*(1+erf(z/Math.SQRT2)); }
+function npdf(z){ return Math.exp(-0.5*z*z)/Math.sqrt(2*Math.PI); }
+
+/* ---------- reference data ---------- */
+var CUR = {
+  ZAR:{sym:'R',    rate:18.05, code:'ZAR', rail:'SARB-compliant EFT / RTC'},
+  EUR:{sym:'€',    rate:0.92,  code:'EUR', rail:'SEPA credit transfer'},
+  USD:{sym:'$',    rate:1.00,  code:'USD', rail:'Fedwire / SWIFT MT103'},
+  HKD:{sym:'HK$',  rate:7.80,  code:'HKD', rail:'CHATS same-day clearing'}
+};
+
+var CATS = [
+  {id:'books',  n:'Rare books, manuscripts & maps', vol:0.92, depth:6,  note:'Deep specialist collector base, thin general demand. Condition is decisive; a foxed plate can halve a lot.'},
+  {id:'artsa',  n:'Fine art — Southern African',    vol:1.00, depth:9,  note:'Strong domestic depth around established names. Attribution risk is the dominant variance term.'},
+  {id:'artint', n:'Fine art — International',        vol:1.10, depth:11, note:'Broad cross-border demand, but wide dispersion. Catalogue raisonné reference materially reduces σ.'},
+  {id:'chin',   n:'Chinese ceramics & works of art', vol:1.18, depth:13, note:'Exceptional depth, exceptional forgery risk. Authentication is worth more here than in any other category.'},
+  {id:'jade',   n:'Jade & hardstone carvings',       vol:1.15, depth:10, note:'Material grade and period attribution drive nearly all variance. HKACMA certification is heavily weighted.'},
+  {id:'jewel',  n:'Jewellery & watches',             vol:0.82, depth:14, note:'Near-commodity floor from intrinsic content. Low σ, tight bands, high liquidity.'},
+  {id:'silver', n:'Silver, objets & vertu',          vol:0.86, depth:8,  note:'Hallmark and maker carry the premium; scrap value sets a hard floor.'},
+  {id:'furn',   n:'Furniture & decorative arts',     vol:1.05, depth:6,  note:'Soft market, high transport and storage cost. Carry weighs more than in any other category.'},
+  {id:'wine',   n:'Wine & rare spirits',             vol:0.88, depth:12, note:'Published indices and tight comparables. Provenance of storage is the key evidence item.'},
+  {id:'coins',  n:'Coins, medals & militaria',       vol:0.80, depth:11, note:'Third-party grading collapses σ almost entirely. The most efficiently priced category we underwrite.'},
+  {id:'photo',  n:'Photography & prints',            vol:0.98, depth:8,  note:'Edition size and printing date dominate. Signature and stamp verification are essential.'},
+  {id:'tribal', n:'Tribal, ethnographic & antiquities', vol:1.22, depth:5, note:'Highest variance we accept. Export licence and title clearance are prerequisites, not enhancements.'},
+  {id:'collect',n:'Collectibles & memorabilia',      vol:1.12, depth:9,  note:'Sentiment-driven and fashion-sensitive. Recent comparable results carry unusual weight.'}
+];
+
+var HOUSES = [
+  {id:'strauss', n:'Strauss & Co',        loc:'Johannesburg · Cape Town',  tier:'Tier A+', m:1.00, url:'https://www.straussart.co.za', note:'Africa\'s foremost art auction house. Published results, disciplined reserves, reliable settlement.'},
+  {id:'sothebys',n:"Sotheby's",            loc:'London · New York · HK',    tier:'Tier A+', m:1.02, url:'https://www.sothebys.com',    note:'Global reach and the deepest bidder registry we underwrite against.'},
+  {id:'christies',n:"Christie's",          loc:'London · New York · HK',    tier:'Tier A+', m:1.02, url:'https://www.christies.com',   note:'Comparable depth to Sotheby\'s; strongest in Asian works of art.'},
+  {id:'bonhams',  n:'Bonhams',             loc:'London · Hong Kong',        tier:'Tier A',  m:0.98, url:'https://www.bonhams.com',     note:'Strong mid-market realisation, excellent in books, motor cars and Asian art.'},
+  {id:'phillips', n:'Phillips',            loc:'London · New York · HK',    tier:'Tier A',  m:0.99, url:'https://www.phillips.com',    note:'Contemporary and design focus; watch department is best-in-class.'},
+  {id:'aspire',   n:'Aspire Art',          loc:'Johannesburg · Cape Town',  tier:'Tier A',  m:0.97, url:'https://aspireart.net',       note:'Focused Southern African modern and contemporary specialist.'},
+  {id:'swelco',   n:'Stephan Welz & Co',   loc:'Johannesburg · Cape Town',  tier:'Tier B',  m:0.94, url:'https://www.swelco.co.za',    note:'Long-established decorative arts and general sale house.'},
+  {id:'rka',      n:'RK Auctioneers',      loc:'Johannesburg',              tier:'Tier B',  m:0.93, url:'https://www.rkauctioneers.co.za', note:'Five sales a year on an eleven-day cycle; 15% buyer\'s premium plus VAT on commission.'},
+  {id:'regional', n:'Other recognised house', loc:'By assessment',          tier:'Tier C',  m:0.87, url:'',                            note:'Regional and provincial rooms assessed case by case. Wider shading applies.'}
+];
+
+var FORMATS = { live:1.000, hybrid:0.985, timed:0.965, sealed:0.920 };
+var FORMAT_LABEL = { live:'Live ascending (English)', hybrid:'Live + online proxy', timed:'Timed online proxy', sealed:'Sealed bid / private treaty' };
+
+var EVIDENCE = [
+  {id:'auth',  w:0.20, t:'Independent authentication certificate', d:'HKACMA Certificate of Antiquity, foundation authentication board, or category-equivalent third-party grading.'},
+  {id:'prov',  w:0.16, t:'Documented provenance chain',            d:'Unbroken ownership record. Gaps across 1933–1945 must be addressed explicitly.'},
+  {id:'comp',  w:0.14, t:'Comparable auction record',              d:'A directly comparable lot sold at a recognised house within the last thirty-six months.'},
+  {id:'cond',  w:0.12, t:'Professional condition report',          d:'Independent conservator\'s report, dated within twelve months.'},
+  {id:'lit',   w:0.12, t:'Literature or catalogue raisonné',       d:'The work is published, illustrated or numbered in the standard reference for the maker.'},
+  {id:'attr',  w:0.10, t:'Confirmed signature or maker\'s mark',   d:'Signature, hallmark, seal or foundry mark verified against an accepted exemplar.'},
+  {id:'exhib', w:0.08, t:'Exhibition history',                     d:'Loan or display record at a public institution, with catalogue reference.'},
+  {id:'img',   w:0.06, t:'Technical imaging',                      d:'High-resolution, raking-light, ultraviolet or radiographic imaging supplied.'},
+  {id:'title', w:0.06, t:'Export licence & title clearance',       d:'Clean search against the Art Loss Register; export permissions in hand where applicable.'},
+  {id:'inv',   w:0.06, t:'Original invoice or receipt',            d:'Purchase documentation from a dealer, gallery or prior auction.'}
+];
+
+/* ---------- state ---------- */
+var S = {
+  cur:'ZAR', low:22000, high:48000, cat:'artsa', house:'strauss',
+  format:'live', days:63, depth:7, vendor:0.12, wacc:0.18, hurdle:0.18,
+  fx:null, ev:{}
+};
+var baseOffer = null;   // offer with zero evidence, for delta reporting
+
+/* ---------- the model ---------- */
+function infoIndex(){
+  var i = 0.05; // catalogue entry alone
+  EVIDENCE.forEach(function(e){ if(S.ev[e.id]) i += e.w; });
+  return Math.min(1, i);
+}
+
+function compute(infoOverride){
+  var I = (infoOverride === undefined) ? infoIndex() : infoOverride;
+  var L = Math.max(1, +S.low || 1), H = Math.max(L*1.0001, +S.high || L*1.0001);
+  var cat = CATS.filter(function(c){return c.id===S.cat;})[0];
+  var hs  = HOUSES.filter(function(h){return h.id===S.house;})[0];
+
+  // Median of the estimate band, treated as the lognormal median of the hammer.
+  var M = Math.sqrt(L*H);
+
+  // Estimate band read as an 80% confidence interval, scaled by category volatility.
+  var sigma0 = Math.log(H/L) / (2*Z80) * cat.vol;
+  // Verified information genuinely narrows the distribution.
+  var sigma = Math.max(0.035, sigma0 * (1 - 0.25*I));
+
+  // Demand depth: affiliated values, sharply diminishing in n. Neutral at six bidders.
+  var n = Math.max(2, S.depth);
+  var depthAdj = Math.max(-0.16, Math.min(0.16, 0.09*Math.log(n/6)));
+
+  // Milgrom–Weber format ranking, and house realisation quality.
+  var fm = FORMATS[S.format], hm = hs.m;
+  // Linkage principle uplift.
+  var linkage = 1 + 0.35*sigma*I;
+
+  var EH = M * Math.exp(sigma*sigma/2) * (1+depthAdj) * fm * hm * linkage;
+  var medH = EH / Math.exp(sigma*sigma/2);   // median of the shifted distribution
+
+  // Proceeds actually reaching the consignment account.
+  var vend = EH * S.vendor;
+  var net  = EH - vend;
+
+  // Wilson shading for common-value uncertainty.
+  var dWC = 0.60 * sigma;
+  // Adverse selection against the consignor's private information.
+  var dAS = 0.05 + 0.10*(1 - I);
+  // Failure to reach reserve — we then hold an illiquid asset.
+  var pUnsold = ncdf((Math.log(L) - Math.log(medH)) / sigma);
+  var dUN = pUnsold * 0.35;
+  var risk = dWC + dAS + dUN;
+
+  // Carry: 72h settlement now, hammer later, house pays out later still.
+  var carryDays = Math.max(0, S.days) + 45;
+  var carry = S.wacc * carryDays/365;
+  // Insurance, transit, storage, screening.
+  var handling = EH * 0.015;
+
+  var modelled = net * (1 - risk) * (1 - carry) - handling;
+  // Hurdle ceiling: never pay more than net proceeds discounted by the minimum gross spread.
+  var ceiling  = net / (1 + S.hurdle);
+  var offer    = Math.max(0, Math.min(modelled, ceiling));
+  var bound    = modelled <= ceiling ? 'risk' : 'hurdle';
+
+  // Reservation price — the most RRAP will pay under any counter-offer.
+  var reservation = Math.max(0, Math.min(net*(1-carry) - handling, net/(1 + Math.max(0.10, S.hurdle*0.62))));
+
+  var breakEven = (offer + handling) / (1 - S.vendor);
+  var pLoss = ncdf((Math.log(Math.max(1,breakEven)) - Math.log(medH)) / sigma);
+
+  return {
+    I:I, L:L, H:H, M:M, sigma:sigma, sigma0:sigma0, n:n, depthAdj:depthAdj,
+    fm:fm, hm:hm, linkage:linkage, EH:EH, medH:medH, vend:vend, net:net,
+    dWC:dWC, dAS:dAS, dUN:dUN, pUnsold:pUnsold, risk:risk,
+    carry:carry, carryDays:carryDays, handling:handling,
+    offer:offer, ceiling:ceiling, modelled:modelled, bound:bound,
+    reservation:reservation, breakEven:breakEven, pLoss:pLoss,
+    profit:net - offer, margin:(net - offer)/Math.max(1,offer),
+    cat:cat, house:hs
+  };
+}
+
+/* ---------- formatting ---------- */
+function rate(){ return (S.fx && S.fx>0) ? S.fx : CUR[S.cur].rate; }
+function fmt(v, dp){
+  dp = dp||0;
+  return (Math.round(v*Math.pow(10,dp))/Math.pow(10,dp)).toLocaleString('en-US',{minimumFractionDigits:dp, maximumFractionDigits:dp});
+}
+function money(v){ return CUR[S.cur].sym + fmt(v); }
+function pct(v, dp){ return (v*100).toFixed(dp===undefined?1:dp) + '%'; }
+
+/* ---------- DOM ---------- */
+var $ = function(id){ return document.getElementById(id); };
+
+function buildSelects(){
+  $('cat').innerHTML = CATS.map(function(c){ return '<option value="'+c.id+'">'+c.n+'</option>'; }).join('');
+  $('house').innerHTML = HOUSES.map(function(h){ return '<option value="'+h.id+'">'+h.n+' — '+h.tier+'</option>'; }).join('');
+  $('cat').value = S.cat; $('house').value = S.house;
+}
+
+function buildEvidence(){
+  $('evidence').innerHTML = EVIDENCE.map(function(e){
+    return '<label class="ev" data-on="0" data-id="'+e.id+'">'+
+      '<input type="checkbox" data-ev="'+e.id+'">'+
+      '<span><span class="t">'+e.t+'</span><span class="d">'+e.d+'</span>'+
+      '<span class="w">Information weight +'+Math.round(e.w*100)+'</span></span></label>';
+  }).join('');
+  Array.prototype.forEach.call($('evidence').querySelectorAll('input[data-ev]'), function(cb){
+    cb.addEventListener('change', function(){
+      S.ev[cb.getAttribute('data-ev')] = cb.checked;
+      cb.closest('.ev').setAttribute('data-on', cb.checked ? '1':'0');
+      render();
+    });
+  });
+}
+
+function buildHouses(){
+  $('houseGrid').innerHTML = HOUSES.map(function(h){
+    var open = h.url ? ' href="'+h.url+'" target="_blank" rel="noopener"' : ' href="#engine"';
+    return '<a class="house"'+open+'><div class="tier">'+h.tier+' · ×'+h.m.toFixed(2)+'</div>'+
+      '<h4>'+h.n+'</h4><p style="color:var(--ink-2); margin-bottom:6px;">'+h.loc+'</p>'+
+      '<p>'+h.note+'</p><span class="go">'+(h.url?'Visit house ↗':'Enquire →')+'</span></a>';
+  }).join('');
+}
+
+/* ---------- chart ---------- */
+function drawChart(r){
+  var W=640, Hh=150, padB=22, padT=10;
+  var lo = Math.max(1, r.medH*Math.exp(-3.1*r.sigma));
+  var hi = r.medH*Math.exp(3.1*r.sigma);
+  lo = Math.min(lo, r.offer*0.9, r.L*0.9);
+  hi = Math.max(hi, r.H*1.05);
+  var X = function(v){ return (Math.log(v)-Math.log(lo))/(Math.log(hi)-Math.log(lo))*W; };
+
+  var pts=[], maxD=0, i, v, z, d;
+  for(i=0;i<=200;i++){
+    v = Math.exp(Math.log(lo) + (Math.log(hi)-Math.log(lo))*i/200);
+    z = (Math.log(v)-Math.log(r.medH))/r.sigma;
+    d = npdf(z);
+    pts.push([X(v), d]); if(d>maxD) maxD=d;
+  }
+  var Y = function(d){ return Hh-padB - (d/maxD)*(Hh-padB-padT); };
+  var path = pts.map(function(p,ix){ return (ix?'L':'M')+p[0].toFixed(1)+' '+Y(p[1]).toFixed(1); }).join(' ');
+  var area = path + ' L'+W+' '+(Hh-padB)+' L0 '+(Hh-padB)+' Z';
+
+  // shaded loss region below break-even
+  var lossPts = pts.filter(function(p){ return p[0] <= X(r.breakEven); });
+  var lossPath = '';
+  if(lossPts.length>1){
+    lossPath = lossPts.map(function(p,ix){ return (ix?'L':'M')+p[0].toFixed(1)+' '+Y(p[1]).toFixed(1); }).join(' ')
+      + ' L'+X(r.breakEven).toFixed(1)+' '+(Hh-padB)+' L0 '+(Hh-padB)+' Z';
+  }
+
+  function vline(v, colour, dash, label){
+    if(v<=lo||v>=hi) return '';
+    var x = X(v).toFixed(1);
+    return '<line x1="'+x+'" y1="'+padT+'" x2="'+x+'" y2="'+(Hh-padB)+'" stroke="'+colour+'" stroke-width="1.2"'+(dash?' stroke-dasharray="3 3"':'')+'/>'+
+      '<text x="'+x+'" y="'+(Hh-8)+'" fill="'+colour+'" font-size="9.5" font-family="Inter,sans-serif" text-anchor="middle" letter-spacing=".05em">'+label+'</text>';
+  }
+
+  $('chart').innerHTML =
+    '<rect x="'+X(r.L).toFixed(1)+'" y="'+padT+'" width="'+Math.max(0,(X(r.H)-X(r.L))).toFixed(1)+'" height="'+(Hh-padB-padT)+'" fill="#EDEAE2" opacity=".85"/>'+
+    (lossPath?'<path d="'+lossPath+'" fill="#8C4A3F" opacity=".13"/>':'')+
+    '<path d="'+area+'" fill="#14130F" opacity=".07"/>'+
+    '<path d="'+path+'" fill="none" stroke="#3D3A33" stroke-width="1.2"/>'+
+    '<line x1="0" y1="'+(Hh-padB)+'" x2="'+W+'" y2="'+(Hh-padB)+'" stroke="#D2CCBE" stroke-width="1"/>'+
+    vline(r.L,'#8A857A',1,'low') + vline(r.H,'#8A857A',1,'high') +
+    vline(r.breakEven,'#8C4A3F',0,'break-even') +
+    vline(r.EH,'#3D3A33',0,'E[hammer]') +
+    vline(r.offer,'#9A7B3F',0,'offer');
+}
+
+/* ---------- render ---------- */
+function render(){
+  var r = compute();
+  var b = compute(0.05);          // reference: catalogue entry only
+  baseOffer = b.offer;
+
+  $('offCur').textContent = CUR[S.cur].sym;
+  $('offAmt').textContent = fmt(r.offer);
+
+  var chips = [];
+  chips.push('<span class="chip">'+pct(r.offer/r.L,0)+' of low estimate</span>');
+  chips.push('<span class="chip q">'+pct(r.offer/r.M,0)+' of mid estimate</span>');
+  chips.push('<span class="chip q">σ '+r.sigma.toFixed(3)+'</span>');
+  chips.push('<span class="chip '+(r.pLoss>0.35?'n':'p')+'">'+pct(r.pLoss,0)+' chance we lose</span>');
+  chips.push('<span class="chip q">binding 72h</span>');
+  $('offChips').innerHTML = chips.join('');
+
+  var L = [];
+  function line(l, rr, cls, sub){
+    L.push('<div class="line"><div class="l">'+l+(sub?'<small>'+sub+'</small>':'')+'</div><div class="r '+(cls||'')+'">'+rr+'</div></div>');
+  }
+  line('Estimate band', money(r.L)+' – '+money(r.H), '', r.cat.n+' · '+r.house.n+' · '+FORMAT_LABEL[S.format]);
+  line('Implied log dispersion σ', r.sigma0.toFixed(3)+' → '+r.sigma.toFixed(3), '', 'Band read as an 80% interval, scaled by category volatility ×'+r.cat.vol.toFixed(2)+', then narrowed '+pct(0.25*r.I,0)+' by verified information.');
+  line('Demand depth adjustment', (r.depthAdj>=0?'+':'')+pct(r.depthAdj,1), r.depthAdj>=0?'pos':'neg', r.n+' expected bidders, neutral at 6.');
+  line('Format multiplier (Milgrom–Weber)', '×'+r.fm.toFixed(3), '', 'Ascending auctions dominate sealed bids under affiliated values.');
+  line('House realisation multiplier', '×'+r.hm.toFixed(2), '', r.house.n+' — '+r.house.tier);
+  line('Linkage uplift', '×'+r.linkage.toFixed(3), 'pos', 'Information index '+pct(r.I,0)+'.');
+  line('<strong>Expected hammer price</strong>', '<strong>'+money(r.EH)+'</strong>');
+  line('Vendor\'s commission to house', '−'+money(r.vend), 'neg', pct(S.vendor,1)+' of hammer. Buyer\'s premium accrues to the house and is excluded.');
+  line('<strong>Expected net proceeds</strong>', '<strong>'+money(r.net)+'</strong>');
+  line('Wilson shading — winner\'s curse', '−'+pct(r.dWC,1), 'neg', '0.60 × σ. Falls as the estimate band tightens.');
+  line('Adverse selection discount', '−'+pct(r.dAS,1), 'neg', '0.05 + 0.10 × (1 − I). Wholly within your control.');
+  line('Reserve-failure provision', '−'+pct(r.dUN,1), 'neg', pct(r.pUnsold,1)+' probability of failing to reach '+money(r.L)+', at a 35% haircut.');
+  line('Cost of carry', '−'+pct(r.carry,1), 'neg', pct(S.wacc,0)+' annual over '+r.carryDays+' days: '+S.days+' to sale, plus 45 for house settlement.');
+  line('Insurance, transit & screening', '−'+money(r.handling), 'neg', '1.5% of expected hammer.');
+  line('<strong>RRAP purchase price</strong>', '<strong>'+money(r.offer)+'</strong>', '', r.bound==='hurdle' ? 'Constrained by the minimum gross spread of '+pct(S.hurdle,0)+', not by risk.' : 'Set by the risk model; below the '+pct(S.hurdle,0)+' spread ceiling of '+money(r.ceiling)+'.');
+  L.push('<div class="line tot"><div class="l">Expected RRAP gross profit<small>The spread between the reserve we purchase and the proceeds we receive. Break-even hammer '+money(r.breakEven)+'.</small></div><div class="r">'+money(r.profit)+' &nbsp;·&nbsp; '+pct(r.margin,0)+'</div></div>');
+  $('lines').innerHTML = L.join('');
+
+  drawChart(r);
+
+  // negotiation panel
+  $('infoPct').textContent = Math.round(r.I*100);
+  $('revOffer').textContent = money(r.offer);
+  var d = r.offer - baseOffer;
+  $('revDelta').textContent = (d>=0?'+':'−') + money(Math.abs(d)) + '  (' + (d>=0?'+':'−') + pct(Math.abs(d)/Math.max(1,baseOffer),1) + ')';
+  $('revDelta').className = 'mono ' + (d>=0?'pos':'neg');
+
+  $('fxHint').textContent = 'Indicative rate 1 USD = ' + fmt(rate(), rate()<3?4:2) + ' ' + CUR[S.cur].code +
+    '. Settlement by ' + CUR[S.cur].rail + '. The rate is fixed on the day the agreement is signed.';
+  var c = r.cat, h = r.house;
+  $('catHint').textContent = c.note + ' Volatility factor ×' + c.vol.toFixed(2) + '; typical depth ' + c.depth + ' bidders.';
+  $('houseHint').textContent = h.note;
+  $('counter').placeholder = 'e.g. ' + fmt(Math.round(r.offer*1.12));
+}
+
+/* ---------- counter-offer ---------- */
+function judge(){
+  var r = compute();
+  var x = parseFloat($('counter').value);
+  var v = $('verdict'), t = $('vTitle'), b = $('vBody');
+  v.className = 'verdict show';
+  if(!isFinite(x) || x<=0){
+    v.className = 'verdict show mid';
+    t.textContent = 'Name a figure.';
+    b.textContent = 'Enter the price at which you would sign today, and the engine will tell you whether it clears our reservation price of ' + money(r.reservation) + '.';
+    return;
+  }
+  var res = r.reservation;
+  var missing = EVIDENCE.filter(function(e){ return !S.ev[e.id]; }).sort(function(a,c){ return c.w-a.w; }).slice(0,3);
+  var names = missing.map(function(e){ return e.t.toLowerCase(); }).join(', ');
+
+  if(x <= r.offer){
+    v.className = 'verdict show ok';
+    t.textContent = 'Accepted — and you have left money on the table.';
+    b.innerHTML = 'Your counter of <strong>'+money(x)+'</strong> sits at or below our standing offer of <strong>'+money(r.offer)+'</strong>. We would sign immediately, but you should not: take the standing offer instead. It is binding for seventy-two hours.';
+  } else if(x <= res){
+    v.className = 'verdict show ok';
+    t.textContent = 'Accepted.';
+    b.innerHTML = 'Your counter of <strong>'+money(x)+'</strong> clears our reservation price of <strong>'+money(res)+'</strong>. That leaves RRAP an expected spread of <strong>'+money(r.net - x)+'</strong> against expected net proceeds of '+money(r.net)+', with a '+pct(ncdf((Math.log((x+r.handling)/(1-S.vendor))-Math.log(r.medH))/r.sigma),0)+' probability of loss. Documents will follow within four hours.';
+  } else if(x <= res*1.10){
+    v.className = 'verdict show mid';
+    t.textContent = 'Conditionally accepted — subject to evidence.';
+    b.innerHTML = 'Your counter of <strong>'+money(x)+'</strong> exceeds our reservation price of <strong>'+money(res)+'</strong> by '+pct((x-res)/res,1)+'. That gap is bridgeable. Supplying '+(missing.length?names:'further verified documentation')+' would narrow σ and reduce the adverse-selection discount enough to move our reservation price in your direction. Tick the boxes above and resubmit.';
+  } else {
+    v.className = 'verdict show no';
+    t.textContent = 'Declined at this price.';
+    b.innerHTML = 'Your counter of <strong>'+money(x)+'</strong> is '+pct((x-res)/res,0)+' above our reservation price of <strong>'+money(res)+'</strong>, and '+((x > r.net)? 'above our own expected net proceeds of '+money(r.net)+' — at that level we would be certain to lose money'
+      : 'inside the margin we require to carry '+r.carryDays+' days of price risk')+'. Two routes remain open: attach '+(missing.length?names:'additional verified documentation')+', or proceed to auction and accept the variance yourself. We will re-price on request at no cost.';
+  }
+}
+
+/* ---------- wiring ---------- */
+function bindNum(id, key, tf){
+  $(id).addEventListener('input', function(){
+    var v = parseFloat($(id).value);
+    S[key] = isFinite(v) ? (tf?tf(v):v) : (key==='fx'?null:S[key]);
+    if(id==='fx' && $(id).value==='') S.fx = null;
+    render();
+  });
+}
+
+function init(){
+  buildSelects(); buildEvidence(); buildHouses();
+
+  Array.prototype.forEach.call($('curSeg').querySelectorAll('button'), function(btn){
+    btn.addEventListener('click', function(){
+      var was = S.cur, now = btn.getAttribute('data-cur');
+      if(was===now) return;
+      // convert the entered estimate band into the new currency so the lot stays the same lot
+      var f = (S.fx && S.fx>0) ? S.fx : CUR[was].rate;
+      var usdLow = S.low / f, usdHigh = S.high / f;
+      S.cur = now; S.fx = null; $('fx').value='';
+      S.low  = Math.round(usdLow  * CUR[now].rate);
+      S.high = Math.round(usdHigh * CUR[now].rate);
+      $('low').value = S.low; $('high').value = S.high;
+      Array.prototype.forEach.call($('curSeg').querySelectorAll('button'), function(o){
+        o.setAttribute('aria-pressed', o===btn ? 'true':'false');
+      });
+      $('counter').value='';
+      $('verdict').className='verdict';
+      render();
+    });
+  });
+
+  bindNum('low','low'); bindNum('high','high'); bindNum('days','days'); bindNum('fx','fx');
+
+  $('cat').addEventListener('change', function(){
+    S.cat = $('cat').value;
+    var c = CATS.filter(function(x){return x.id===S.cat;})[0];
+    S.depth = c.depth; $('depth').value = c.depth; $('depthOut').textContent = c.depth;
+    render();
+  });
+  $('house').addEventListener('change', function(){ S.house=$('house').value; render(); });
+  $('format').addEventListener('change', function(){ S.format=$('format').value; render(); });
+
+  $('depth').addEventListener('input', function(){
+    S.depth = +this.value; $('depthOut').textContent = this.value; render();
+  });
+  $('vendor').addEventListener('input', function(){
+    S.vendor = +this.value/100; $('vendorOut').textContent = (+this.value).toFixed(1)+'%'; render();
+  });
+  $('wacc').addEventListener('input', function(){
+    S.wacc = +this.value/100; $('waccOut').textContent = (+this.value).toFixed(0)+'%'; render();
+  });
+  $('hurdle').addEventListener('input', function(){
+    S.hurdle = +this.value/100; $('hurdleOut').textContent = (+this.value).toFixed(0)+'%'; render();
+  });
+
+  $('btnCounter').addEventListener('click', judge);
+  $('counter').addEventListener('keydown', function(e){ if(e.key==='Enter') judge(); });
+  $('btnPrint').addEventListener('click', function(){ window.print(); });
+
+  // reveal on scroll
+  if('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(es){
+      es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, {threshold:.08, rootMargin:'0px 0px -40px'});
+    Array.prototype.forEach.call(document.querySelectorAll('.fade-up'), function(el){ io.observe(el); });
+  } else {
+    Array.prototype.forEach.call(document.querySelectorAll('.fade-up'), function(el){ el.classList.add('in'); });
+  }
+
+  render();
+}
+
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();
+
+// expose for verification
+window.__RRAP__ = { compute:compute, S:S, CATS:CATS, HOUSES:HOUSES, EVIDENCE:EVIDENCE, ncdf:ncdf };
+})();
+</script>
+</body>
+</html>
